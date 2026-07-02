@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE // A 3D Techfest Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#08070f;
+    --void-2:#0d0c19;
+    --panel:#13111f;
+    --violet:#a06bff;
+    --magenta:#ff3fb0;
+    --cyan:#39e8ff;
+    --paper:#f3f0ff;
+    --dim:#948fb0;
+    --line: rgba(243,240,255,0.1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--void);color:var(--paper);
+    font-family:'Inter',sans-serif;overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--magenta);color:var(--void);}
+  a{color:inherit;text-decoration:none;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  #canvas-wrap{position:fixed;inset:0;z-index:1;}
+  #canvas-wrap canvas{display:block;width:100%;height:100%;}
+  .scrim{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:linear-gradient(180deg, rgba(8,7,15,0.5) 0%, rgba(8,7,15,0) 18%, rgba(8,7,15,0) 82%, rgba(8,7,15,0.85) 100%);
+  }
+
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:20;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:26px 5vw;
+  }
+  .logo{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:21px;
+    letter-spacing:0.5px;display:flex;align-items:center;gap:10px;
+  }
+  .logo .dot{width:9px;height:9px;border-radius:50%;background:var(--magenta);box-shadow:0 0 12px var(--magenta);}
+  nav ul{list-style:none;display:flex;gap:32px;}
+  nav a{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);transition:color .2s;}
+  nav a:hover{color:var(--paper);}
+  @media(max-width:760px){nav{display:none;}}
+
+  .drag-hint{
+    position:fixed;bottom:28px;right:5vw;z-index:20;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);
+    letter-spacing:1.5px;display:flex;align-items:center;gap:10px;
+  }
+  .drag-hint .icon{width:22px;height:22px;border:1px solid var(--dim);border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  @media(max-width:760px){.drag-hint{display:none;}}
+
+  main{position:relative;z-index:10;}
+  section{
+    min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+    padding:0 5vw;pointer-events:none;
+  }
+  section .inner{pointer-events:auto;max-width:620px;}
+
+  .kicker{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--cyan);
+    letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .kicker::before{content:'';width:22px;height:1px;background:var(--cyan);}
+
+  h1{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(46px,7.4vw,102px);line-height:0.98;letter-spacing:-1.5px;
+    margin-bottom:24px;
+  }
+  h1 .grad{
+    background:linear-gradient(90deg, var(--violet), var(--magenta) 50%, var(--cyan));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  h2{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(32px,4.6vw,58px);line-height:1.02;letter-spacing:-1px;
+    margin-bottom:22px;
+  }
+  p.lede{color:var(--dim);font-size:16.5px;line-height:1.75;max-width:480px;margin-bottom:34px;}
+
+  .btn{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:13px;
+    letter-spacing:1px;text-transform:uppercase;padding:16px 30px;border-radius:2px;
+    background:var(--magenta);color:var(--void);font-weight:600;transition:all .25s;
+  }
+  .btn:hover{background:var(--paper);}
+  .btn-outline{
+    border:1px solid var(--line);color:var(--paper);background:transparent;
+  }
+  .btn-outline:hover{border-color:var(--cyan);color:var(--cyan);}
+  .cta-row{display:flex;gap:16px;flex-wrap:wrap;}
+
+  .stage-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--violet);
+    letter-spacing:2px;margin-bottom:10px;
+  }
+
+  /* event facets grid — mirrors the 3D core's facets */
+  .facet-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px;max-width:600px;
+  }
+  @media(max-width:640px){.facet-grid{grid-template-columns:1fr 1fr;}}
+  .facet-card{
+    border:1px solid var(--line);padding:20px 18px;background:rgba(19,17,31,0.5);
+    backdrop-filter:blur(8px);cursor:pointer;transition:border-color .25s, transform .25s;
+  }
+  .facet-card:hover{border-color:var(--cyan);transform:translateY(-4px);}
+  .facet-card .swatch{width:16px;height:16px;border-radius:50%;margin-bottom:14px;}
+  .facet-card h4{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;margin-bottom:6px;}
+  .facet-card p{font-size:12.5px;color:var(--dim);line-height:1.5;}
+
+  .stat-row{display:flex;gap:44px;margin-top:34px;flex-wrap:wrap;}
+  .stat-row .stat b{
+    display:block;font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;color:var(--cyan);
+  }
+  .stat-row .stat span{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;}
+
+  footer{
+    position:relative;z-index:10;padding:40px 5vw;background:var(--void);
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:1px;
+  }
+
+  [data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .7s ease, transform .7s ease;}
+  [data-reveal].visible{opacity:1;transform:translateY(0);}
+
+  #progress{position:fixed;left:0;top:0;bottom:0;width:3px;z-index:25;background:var(--line);}
+  #progress span{position:absolute;top:0;left:0;width:100%;height:0%;background:var(--magenta);transition:height .1s linear;}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+
+<div id="canvas-wrap"></div>
+<div class="scrim"></div>
+<div id="progress"><span id="progress-fill"></span></div>
+
+<header>
+  <div class="logo"><span class="dot"></span>PULSE</div>
+  <nav>
+    <ul>
+      <li><a href="#events">Events</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#register">Register</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="drag-hint"><span class="icon">↻</span>DRAG THE CORE</div>
+
+<main>
+  <section id="hero">
+    <div class="inner" data-reveal>
+      <div class="kicker">Techfest · 3D Experience</div>
+      <h1>ONE CORE.<br><span class="grad">EVERY FIELD.</span></h1>
+      <p class="lede">Robotics, AI, design, and gaming all orbiting the same three days. Scroll to move around the core — drag it yourself to see what's inside each facet.</p>
+      <div class="cta-row">
+        <a class="btn" href="#events">Explore Events</a>
+        <a class="btn btn-outline" href="#register">Get Passes</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="events">
+    <div class="inner" data-reveal>
+      <div class="stage-tag">01 — THE FACETS</div>
+      <h2>Six tracks.<br>One festival.</h2>
+      <p class="lede">Each face of the core is a track. Hover a card below to spotlight it on the model.</p>
+      <div class="facet-grid" id="facet-grid">
+        <div class="facet-card" data-facet="0"><div class="swatch" style="background:#a06bff"></div><h4>Robotics</h4><p>Build & battle</p></div>
+        <div class="facet-card" data-facet="1"><div class="swatch" style="background:#ff3fb0"></div><h4>AI / ML</h4><p>Model showdown</p></div>
+        <div class="facet-card" data-facet="2"><div class="swatch" style="background:#39e8ff"></div><h4>Design</h4><p>UI/UX sprints</p></div>
+        <div class="facet-card" data-facet="3"><div class="swatch" style="background:#a06bff"></div><h4>Gaming</h4><p>LAN tournaments</p></div>
+        <div class="facet-card" data-facet="4"><div class="swatch" style="background:#ff3fb0"></div><h4>Hardware</h4><p>Circuits & IoT</p></div>
+        <div class="facet-card" data-facet="5"><div class="swatch" style="background:#39e8ff"></div><h4>Startups</h4><p>Pitch & fund</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="inner" data-reveal>
+      <div class="stage-tag">02 — THE SCALE</div>
+      <h2>Built by students,<br>run like an industry.</h2>
+      <p class="lede">Three days, one campus, thousands of builders — the core keeps spinning the whole time.</p>
+      <div class="stat-row">
+        <div class="stat"><b>120+</b><span>Events</span></div>
+        <div class="stat"><b>15K</b><span>Attendees</span></div>
+        <div class="stat"><b>3</b><span>Days</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="register">
+    <div class="inner" data-reveal>
+      <div class="stage-tag">03 — JOIN IN</div>
+      <h2>Claim your spot<br>on the core.</h2>
+      <p class="lede">Passes are limited per track to keep every workshop hands-on.</p>
+      <a class="btn" href="#">Reserve a Pass</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo"><span class="dot"></span>PULSE</div>
+  <div>© 2026 PULSE TECHFEST · BUILT FOR TECHFEST CA PROGRAM</div>
+</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x08070f, 0.018);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+camera.position.set(0, 0.6, 8.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+wrap.appendChild(renderer.domElement);
+
+const key = new THREE.PointLight(0xff3fb0, 40, 20);
+key.position.set(4, 3, 4);
+scene.add(key);
+const key2 = new THREE.PointLight(0x39e8ff, 30, 20);
+key2.position.set(-4, -2, 3);
+scene.add(key2);
+const amb = new THREE.AmbientLight(0xa06bff, 0.5);
+scene.add(amb);
+
+// ---------- the core: icosahedron with 6 highlightable facet groups ----------
+const coreGroup = new THREE.Group();
+scene.add(coreGroup);
+
+const coreGeo = new THREE.IcosahedronGeometry(1.7, 1);
+const coreMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1730, metalness: 0.55, roughness: 0.25,
+  emissive: 0x2a1650, emissiveIntensity: 0.25,
+  flatShading: true
+});
+const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+coreGroup.add(coreMesh);
+
+const wireGeo = new THREE.IcosahedronGeometry(1.72, 1);
+const wireMat = new THREE.MeshBasicMaterial({ color:0xa06bff, wireframe:true, transparent:true, opacity:0.35 });
+coreGroup.add(new THREE.Mesh(wireGeo, wireMat));
+
+// 6 orbiting facet markers (colored points that correspond to the 6 cards)
+const facetColors = [0xa06bff, 0xff3fb0, 0x39e8ff, 0xa06bff, 0xff3fb0, 0x39e8ff];
+const facetMarkers = [];
+for(let i=0;i<6;i++){
+  const phi = Math.acos(1 - 2*(i+0.5)/6);
+  const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+  const r = 2.3;
+  const pos = new THREE.Vector3(
+    r*Math.sin(phi)*Math.cos(theta),
+    r*Math.sin(phi)*Math.sin(theta),
+    r*Math.cos(phi)
+  );
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(0.09, 16, 16),
+    new THREE.MeshStandardMaterial({ color:facetColors[i], emissive:facetColors[i], emissiveIntensity:0.7 })
+  );
+  m.position.copy(pos);
+  m.userData.basePos = pos.clone();
+  m.userData.baseScale = 1;
+  coreGroup.add(m);
+  facetMarkers.push(m);
+
+  // thin connecting line to core
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), pos]);
+  const lineMat = new THREE.LineBasicMaterial({ color:facetColors[i], transparent:true, opacity:0.3 });
+  coreGroup.add(new THREE.Line(lineGeo, lineMat));
+}
+
+// particle field
+const particleGeo = new THREE.BufferGeometry();
+const pCount = 260;
+const pPos = new Float32Array(pCount*3);
+for(let i=0;i<pCount;i++){
+  pPos[i*3]   = (Math.random()-0.5)*26;
+  pPos[i*3+1] = (Math.random()-0.5)*18;
+  pPos[i*3+2] = (Math.random()-0.5)*26;
+}
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color:0x6a5fa8, size:0.028, transparent:true, opacity:0.7 }));
+scene.add(particles);
+
+// orbit controls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.enableZoom = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.8;
+controls.minPolarAngle = Math.PI*0.2;
+controls.maxPolarAngle = Math.PI*0.8;
+
+renderer.domElement.addEventListener('pointerdown', ()=>{ controls.autoRotate = false; });
+
+function resize(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', resize);
+
+// scroll progress drives camera dolly + zone-based tint
+let scrollProgress = 0;
+function updateScrollProgress(){
+  const doc = document.documentElement;
+  const max = doc.scrollHeight - doc.clientHeight;
+  scrollProgress = max > 0 ? window.scrollY / max : 0;
+  document.getElementById('progress-fill').style.height = (scrollProgress*100) + '%';
+}
+window.addEventListener('scroll', updateScrollProgress, { passive:true });
+updateScrollProgress();
+
+// facet hover interaction from the DOM cards
+let hoveredFacet = -1;
+document.querySelectorAll('.facet-card').forEach(card=>{
+  card.addEventListener('mouseenter', ()=> hoveredFacet = parseInt(card.dataset.facet));
+  card.addEventListener('mouseleave', ()=> hoveredFacet = -1);
+});
+
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  coreMesh.rotation.y = t*0.05;
+  coreGroup.children.forEach(c=>{});
+
+  facetMarkers.forEach((m, i)=>{
+    const pulse = 1 + Math.sin(t*2 + i)*0.15;
+    const boost = (i === hoveredFacet) ? 2.2 : 1;
+    m.scale.setScalar(pulse * boost);
+    m.material.emissiveIntensity = (i === hoveredFacet) ? 1.6 : 0.7;
+  });
+
+  // camera dolly across scroll: pull back in hero, circle around in events, push in near register
+  const targetZ = 8.5 - scrollProgress*3.2;
+  camera.position.z += (targetZ - camera.position.z) * 0.04;
+  const targetY = 0.6 - scrollProgress*0.4;
+  camera.position.y += (targetY - camera.position.y) * 0.04;
+
+  particles.rotation.y = t*0.008;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// reveal on scroll
+const revealEls = document.querySelectorAll('[data-reveal]');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
+  });
+},{threshold:0.2});
+revealEls.forEach(el=>io.observe(el));
+</script>
+
+</body>
+</html>
